@@ -8,7 +8,7 @@ import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync 
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 
-const ENTRY = `Ruby Air at Home — an original inspired-by blend, not the commercial formula. From a perfumery supplier: ambroxan, Iso E Super, Hedione, jasmine absolute, ethyl maltol 10% in DPG, fir balsam, Virginia cedarwood, Safraleine, oakmoss, perfumer's alcohol. Weigh 6.00 g concentrate (0.01 g scale): ambroxan 1.80 (ambergris radiance), Iso E Super 1.50 (amberwood), Hedione 0.90, ethyl maltol solution 0.60 (sugar-cane sweetness), jasmine 0.30, fir balsam 0.30, cedarwood 0.30, Safraleine 0.24 (saffron), oakmoss 0.06. Warm fir balsam with maltol solution; stir in ambroxan, Iso E Super, cedar, oakmoss, then Hedione and jasmine; Safraleine last, so saffron stays bright. Add 24.00 g perfumer's alcohol: 30.00 g at 20%, extrait strength. Rest 21 days dark, shaking daily week one; settled when blotter checks on days 7, 14 and 21 stop changing and saffron's metallic edge melts into amber. Patch-test; wear 2 sprays. Store upright, cool, dark. Too sweet? Swap 0.10 g maltol solution for cedar next batch.`;
+const ENTRY = `Ruby Air at Home — original inspired-by, not the commercial one; perfumery-supplier materials. 0.01 g scale or droppers (1 drop≈0.05 g); dark glass, blotters. 5.00 g concentrate = 100 drops: Iso E Super 1.50 (30, amberwood), ambroxan 20% in DPG 1.25 (25, ambergris), Hedione 0.75 (15), ethyl maltol 10% in DPG 0.50 (10, sugar cane), jasmine absolute 0.25 (5), fir balsam 0.25 (5), cedarwood 0.25 (5), Safraleine 0.20 (4, saffron), oakmoss 10% atranol-free 0.05 (1). Warm fir balsam; add Iso E, ambroxan, cedar, oakmoss, Hedione, jasmine, maltol; Safraleine last. Add 20.00 g perfumer's alcohol: 25.00 g at 20%. Rest 21 days dark, shake daily wk1. Phases: 0–15 min saffron-jasmine, 30 min–2 h amberwood, 3 h+ fir-cedar drydown; settled when day 7/14/21 blotters stop changing. Safety: patch-test 24–48 h, flammable, ventilate, oakmoss 0.02% (IFRA <0.1%), store cool/dark, 12-mo life. Wear 2 sprays. Too sweet? Next batch maltol −0.10, cedar +0.10. Too sharp? Rest +7d; next batch Hedione +0.10.`;
 
 const MAX_CHARS = 1000;
 const OUT_DIR = process.env.MAKEFUN_OUTPUT_DIR ?? process.env.OUTPUT_DIR ?? "/output";
@@ -23,11 +23,16 @@ function failIfTooLong(text: string): void {
 function checkEntry(text: string): void {
   failIfBlank(text);
   failIfTooLong(text);
-  // Formula arithmetic guard: the nine weighed materials must sum to 6.00 g.
-  const parts = [1.8, 1.5, 0.9, 0.6, 0.3, 0.3, 0.3, 0.24, 0.06];
+  // Formula arithmetic guard: grams sum to 5.00, drops sum to 100, oakmoss lands at 0.02%.
+  const parts = [1.5, 1.25, 0.75, 0.5, 0.25, 0.25, 0.25, 0.2, 0.05];
   const sum = parts.reduce((a, b) => a + b, 0);
-  if (Math.abs(sum - 6.0) > 1e-9) throw new Error(`concentrate sums to ${sum}, not 6.00`);
-  const dilution = 6.0 / (6.0 + 24.0);
+  if (Math.abs(sum - 5.0) > 1e-9) throw new Error(`concentrate sums to ${sum}, not 5.00`);
+  const drops = [30, 25, 15, 10, 5, 5, 5, 4, 1];
+  const dropSum = drops.reduce((a, b) => a + b, 0);
+  if (dropSum !== 100) throw new Error(`drops sum to ${dropSum}, not 100`);
+  const oakmossFinished = (0.05 * 0.1) / 25.0;
+  if (Math.abs(oakmossFinished - 0.0002) > 1e-12) throw new Error("oakmoss is not 0.02% finished");
+  const dilution = 5.0 / (5.0 + 20.0);
   if (Math.abs(dilution - 0.2) > 1e-9) throw new Error("dilution is not 20%");
 }
 function writeEntry(outPath: string): void {
